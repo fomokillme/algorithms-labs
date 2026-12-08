@@ -1,118 +1,39 @@
-import java.util.Scanner;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.StringTokenizer;
 
 public class Main {
-    static class Node {
-        int key;
-        Node left, right;
+    public static void main(String[] args) throws IOException {
+        HashMap<String, String> table = new HashMapImpl<>();
+        BufferedReader input = new BufferedReader(
+                new InputStreamReader(System.in, StandardCharsets.UTF_8));
+        StringBuilder output = new StringBuilder();
 
-        Node(int key) {
-            this.key = key;
-        }
-    }
-
-    static Node insert(Node node, int x) {
-        if (node == null) return new Node(x);
-
-        if (x < node.key) {
-            node.left = insert(node.left, x);
-        } else if (x > node.key) {
-            node.right = insert(node.right, x);
-        }
-
-        return node;
-    }
-
-    static boolean has(Node node, int x) {
-        if (node == null) return false;
-        if (x == node.key) return true;
-        if (x < node.key) return has(node.left, x);
-
-        return has(node.right, x);
-    }
-
-    static Node delete(Node node, int x) {
-        if (node == null) return null;
-
-        if (x < node.key) {
-            node.left = delete(node.left, x);
-        } else if (x > node.key) {
-            node.right = delete(node.right, x);
-        } else {
-            if (node.left == null) return node.right;
-            if (node.right == null) return node.left;
-
-            Node min = node.right;
-
-            while (min.left != null) {
-                min = min.left;
+        String line;
+        while ((line = input.readLine()) != null) {
+            StringTokenizer tokens = new StringTokenizer(line);
+            if (!tokens.hasMoreTokens()) {
+                continue;
             }
 
-            node.key = min.key;
-            node.right = delete(node.right, min.key);
-        }
-
-        return node;
-    }
-
-    static Node next(Node node, int x) {
-        Node result = null;
-
-        while (node != null) {
-            if (node.key > x) {
-                result = node;
-                node = node.left;
-            } else {
-                node = node.right;
-            }
-        }
-
-        return result;
-    }
-
-    static Node prev(Node node, int x) {
-        Node result = null;
-
-        while (node != null) {
-            if (node.key < x) {
-                result = node;
-                node = node.right;
-            } else {
-                node = node.left;
-            }
-        }
-
-        return result;
-    }
-
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        Node root = null;
-
-        while (sc.hasNext()) {
-            String command = sc.next();
-            int x = sc.nextInt();
-
+            String command = tokens.nextToken();
+            String key = tokens.nextToken();
             switch (command) {
-                case "insert":
-                    root = insert(root, x);
+                case "put":
+                    table.put(key, tokens.nextToken());
+                    break;
+                case "get":
+                    output.append(table.getValue(key)).append('\n');
                     break;
                 case "delete":
-                    root = delete(root, x);
+                    table.delete(key);
                     break;
-                case "has":
-                    System.out.println(has(root, x) ? "t" : "f");
-                    break;
-                case "next":
-                    Node a = next(root, x);
-                    System.out.println(a == null ? "none" : a.key);
-                    break;
-                case "prev":
-                    Node b = prev(root, x);
-                    System.out.println(b == null ? "none" : b.key);
-                    break;
+                default:
+                    throw new IllegalArgumentException(command);
             }
         }
-
-        sc.close();
+        System.out.print(output);
     }
 }

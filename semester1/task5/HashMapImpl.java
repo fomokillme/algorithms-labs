@@ -1,42 +1,23 @@
 import java.util.ArrayList;
-import java.util.LinkedList;
+import java.util.Collections;
 import java.util.Iterator;
+import java.util.LinkedList;
 
 public class HashMapImpl<V> implements HashMap<String, V> {
-    private static final int TABLE_SIZE = 300007;
+    private static final int TABLE_SIZE = 300_007;
     private static final int A = 31;
 
-    private static class Entry<V> {
-        String key;
-        V value;
-
-        Entry(String key, V value) {
-            this.key = key;
-            this.value = value;
-        }
-    }
-
-    private final ArrayList<LinkedList<Entry<V>>> table =
-            new ArrayList<>(TABLE_SIZE);
-
-    public HashMapImpl() {
-        for (int i = 0; i < TABLE_SIZE; i++) {
-            table.add(new LinkedList<>());
-        }
-    }
-
-    private long hashByString(String value) {
-        long hash = 0;
-        for (Character ch : value.toCharArray()) {
-            hash = (hash * A + ch) % TABLE_SIZE;
-        }
-        return hash;
-    }
+    private final ArrayList<LinkedList<Entry<V>>> buckets =
+            new ArrayList<>(Collections.nCopies(TABLE_SIZE, null));
 
     @Override
     public void put(String key, V value) {
-        LinkedList<Entry<V>> bucket =
-                table.get((int) hashByString(key));
+        int index = hashByString(key);
+        LinkedList<Entry<V>> bucket = buckets.get(index);
+        if (bucket == null) {
+            bucket = new LinkedList<>();
+            buckets.set(index, bucket);
+        }
 
         for (Entry<V> entry : bucket) {
             if (entry.key.equals(key)) {
@@ -44,40 +25,59 @@ public class HashMapImpl<V> implements HashMap<String, V> {
                 return;
             }
         }
-
-        bucket.add(new Entry<>(key, value));
+        bucket.addLast(new Entry<>(key, value));
     }
 
     @Override
     public V getValue(String key) {
-        LinkedList<Entry<V>> bucket =
-                table.get((int) hashByString(key));
-
-        for (Entry<V> entry : bucket) {
-            if (entry.key.equals(key)) {
-                return entry.value;
+        LinkedList<Entry<V>> bucket = buckets.get(hashByString(key));
+        if (bucket != null) {
+            for (Entry<V> entry : bucket) {
+                if (entry.key.equals(key)) {
+                    return entry.value;
+                }
             }
         }
-
         return null;
     }
 
     @Override
     public V delete(String key) {
-        LinkedList<Entry<V>> bucket =
-                table.get((int) hashByString(key));
+        int index = hashByString(key);
+        LinkedList<Entry<V>> bucket = buckets.get(index);
+        if (bucket == null) {
+            return null;
+        }
 
-        Iterator<Entry<V>> it = bucket.iterator();
-
-        while (it.hasNext()) {
-            Entry<V> entry = it.next();
-
+        Iterator<Entry<V>> iterator = bucket.iterator();
+        while (iterator.hasNext()) {
+            Entry<V> entry = iterator.next();
             if (entry.key.equals(key)) {
-                it.remove();
+                iterator.remove();
+                if (bucket.isEmpty()) {
+                    buckets.set(index, null);
+                }
                 return entry.value;
             }
         }
-
         return null;
+    }
+
+    private int hashByString(String key) {
+        int hash = 0;
+        for (int i = 0; i < key.length(); i++) {
+            hash = (hash * A + key.charAt(i)) % TABLE_SIZE;
+        }
+        return hash;
+    }
+
+    private static class Entry<V> {
+        private final String key;
+        private V value;
+
+        Entry(String key, V value) {
+            this.key = key;
+            this.value = value;
+        }
     }
 }
